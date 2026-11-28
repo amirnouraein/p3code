@@ -444,6 +444,9 @@ export const make = Effect.gen(function* () {
     readonly stopOnSettle: boolean;
     readonly env: Record<string, string>;
     readonly observe: ProjectSetupScriptRunnerInput["observeCompletion"];
+    // Nothing closes a settle shell later, so a prompt hook still running (a git prompt)
+    // must not fail an idle check and leave it holding the settled worktree.
+    readonly closeOnSuccess?: boolean;
     readonly errorContext: {
       readonly threadId: string;
       readonly worktreePath: string;
@@ -572,9 +575,21 @@ export const make = Effect.gen(function* () {
           Effect.ignore,
         ),
       ),
-      Effect.tap(({ exitCode }) =>
-        exitCode === 0 ? terminalManager.closeIdle({ threadId, terminalId }) : Effect.void,
-      ),
+      Effect.tap(({ exitCode }) => {
+        if (exitCode !== 0) return Effect.void;
+        if (input.closeOnSuccess) {
+          return terminalManager.close({ threadId, terminalId }).pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("failed to close settle script terminal", {
+                ...errorContext,
+                terminalId,
+                error: error.message,
+              }),
+            ),
+          );
+        }
+        return terminalManager.closeIdle({ threadId, terminalId });
+      }),
     );
 
     return { completion };
@@ -690,6 +705,7 @@ export const make = Effect.gen(function* () {
         worktreePath: input.worktreePath,
       }),
       observe: input.observeCompletion,
+      closeOnSuccess: trigger === "settle",
       errorContext,
     });
 
