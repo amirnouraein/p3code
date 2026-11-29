@@ -7,6 +7,7 @@ import {
   PullRequestListFilters,
   PullRequestListState,
 } from "@t3tools/contracts";
+import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 
 export const PullRequestListSort = Schema.Literals([
   "ready",
@@ -45,13 +46,21 @@ const DEFAULT_PULL_REQUEST_LIST_PREFERENCES = {
   state: "open",
 } as const satisfies PullRequestListPreferences;
 
-const BoundedPreference = Schema.String.check(Schema.isMaxLength(200));
+const TEXT_MAX = 200;
+const LABELS_MAX = 10;
+const AUTHORS_MAX = 10;
+const PROJECTS_MAX = 50;
+const BoundedPreference = Schema.String.check(Schema.isMaxLength(TEXT_MAX));
+const bounded = (value: string) =>
+  value.slice(0, splitsSurrogatePair(value, TEXT_MAX) ? TEXT_MAX - 1 : TEXT_MAX);
 export const PullRequestListPreferencesSchema = Schema.Struct({
   involvement: PullRequestInvolvement,
   state: PullRequestListState,
   environmentId: Schema.optional(EnvironmentId),
   projectId: Schema.optional(ProjectId),
-  projects: Schema.optional(Schema.Array(BoundedPreference).check(Schema.isMaxLength(50))),
+  projects: Schema.optional(
+    Schema.Array(BoundedPreference).check(Schema.isMaxLength(PROJECTS_MAX)),
+  ),
   host: Schema.optional(BoundedPreference),
   q: Schema.optional(BoundedPreference),
   draft: PullRequestListFilters.fields.draft,
@@ -59,8 +68,8 @@ export const PullRequestListPreferencesSchema = Schema.Struct({
   checks: PullRequestListFilters.fields.checks,
   /** Saved before several authors could be picked. */
   author: Schema.optional(BoundedPreference),
-  authors: Schema.optional(Schema.Array(BoundedPreference).check(Schema.isMaxLength(10))),
-  labels: Schema.optional(Schema.Array(BoundedPreference).check(Schema.isMaxLength(10))),
+  authors: Schema.optional(Schema.Array(BoundedPreference).check(Schema.isMaxLength(AUTHORS_MAX))),
+  labels: Schema.optional(Schema.Array(BoundedPreference).check(Schema.isMaxLength(LABELS_MAX))),
   sort: Schema.optional(PullRequestListSort),
 });
 
@@ -85,14 +94,16 @@ export function pullRequestListPreferences(
     state: search.state,
     ...(search.environmentId ? { environmentId: search.environmentId } : {}),
     ...(search.projectId ? { projectId: search.projectId } : {}),
-    ...(search.projects && search.projects.length > 0 ? { projects: search.projects } : {}),
-    ...(search.host ? { host: search.host } : {}),
-    ...(search.q ? { q: search.q } : {}),
+    ...(search.projects?.length
+      ? { projects: search.projects.slice(0, PROJECTS_MAX).map(bounded) }
+      : {}),
+    ...(search.host ? { host: bounded(search.host) } : {}),
+    ...(search.q ? { q: bounded(search.q) } : {}),
     ...(search.draft ? { draft: search.draft } : {}),
     ...(search.review ? { review: search.review } : {}),
     ...(search.checks ? { checks: search.checks } : {}),
-    ...(authors.length > 0 ? { authors } : {}),
-    ...(search.labels && search.labels.length > 0 ? { labels: search.labels } : {}),
+    ...(authors.length > 0 ? { authors: authors.slice(0, AUTHORS_MAX).map(bounded) } : {}),
+    ...(search.labels?.length ? { labels: search.labels.slice(0, LABELS_MAX).map(bounded) } : {}),
     ...(search.sort && search.sort !== "ready" ? { sort: search.sort } : {}),
   };
 }
@@ -121,7 +132,7 @@ export function writePullRequestListPreferences(
   try {
     resolvePreferenceStorage(storage)?.setItem(
       PULL_REQUEST_LIST_PREFERENCES_STORAGE_KEY,
-      JSON.stringify(preferences),
+      JSON.stringify(pullRequestListPreferences(preferences)),
     );
   } catch {}
 }
