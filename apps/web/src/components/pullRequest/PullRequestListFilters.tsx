@@ -352,10 +352,7 @@ function PullRequestProjectFilter({
             );
             if (!option.unavailable) return item;
             return (
-              <Tooltip key={option.value}>
-                <TooltipTrigger render={item} />
-                <TooltipPopup side="top">{option.unavailable}</TooltipPopup>
-              </Tooltip>
+              <SharedTooltipTrigger key={option.value} render={item} label={option.unavailable} />
             );
           })}
         </MenuGroup>

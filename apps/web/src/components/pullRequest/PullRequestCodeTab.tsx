@@ -1396,29 +1396,28 @@ function PullRequestCodeTab({
     const label = previewing ? gt("Show diff") : gt("Preview Markdown");
     return (
       <span className="flex items-center gap-3">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                size="icon-micro"
-                variant="ghost-muted"
-                aria-label={label}
-                aria-pressed={previewing}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setPreviewPaths((current) => {
-                    const next = new Set(current);
-                    if (!next.delete(path)) next.add(path);
-                    return next;
-                  });
-                }}
-              />
-            }
-          >
-            {previewing ? <CodeIcon /> : <EyeIcon />}
-          </TooltipTrigger>
-          <TooltipPopup side="bottom">{label}</TooltipPopup>
-        </Tooltip>
+        <SharedTooltipTrigger
+          render={
+            <Button
+              size="icon-micro"
+              variant="ghost-muted"
+              aria-label={label}
+              aria-pressed={previewing}
+              onClick={(event) => {
+                event.stopPropagation();
+                setPreviewPaths((current) => {
+                  const next = new Set(current);
+                  if (!next.delete(path)) next.add(path);
+                  return next;
+                });
+              }}
+            />
+          }
+          label={label}
+          side="bottom"
+        >
+          {previewing ? <CodeIcon /> : <EyeIcon />}
+        </SharedTooltipTrigger>
         {viewedToggle}
       </span>
     );
