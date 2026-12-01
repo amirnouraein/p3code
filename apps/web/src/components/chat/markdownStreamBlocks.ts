@@ -97,7 +97,9 @@ export function splitMarkdownBlocks(text: string, lenient = false): string[] | n
         afterBlankLine &&
         insightIndent === null &&
         lineStart > blockStart &&
-        !CONTINUATION_PATTERN.test(line)
+        !CONTINUATION_PATTERN.test(line) &&
+        // A block starting with a BOM would treat it as the document's leading one.
+        !line.startsWith("\ufeff")
       ) {
         blocks.push(text.slice(blockStart, lineStart));
         blockStart = lineStart;

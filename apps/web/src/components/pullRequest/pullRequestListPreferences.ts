@@ -23,18 +23,18 @@ export type PullRequestListSort = typeof PullRequestListSort.Type;
 export interface PullRequestListPreferences {
   readonly involvement: PullRequestInvolvement;
   readonly state: PullRequestListState;
-  readonly environmentId?: EnvironmentId;
-  readonly projectId?: ProjectId;
+  readonly environmentId?: EnvironmentId | undefined;
+  readonly projectId?: ProjectId | undefined;
   /** Picked projects, as `pullRequestProjectKey`s; `projectId` is a project a link named. */
   readonly projects?: ReadonlyArray<string> | undefined;
   readonly host?: string | undefined;
   readonly q?: string | undefined;
-  readonly draft?: "only" | "hide";
-  readonly review?: NonNullable<PullRequestListFilters["review"]>;
-  readonly checks?: NonNullable<PullRequestListFilters["checks"]>;
+  readonly draft?: "only" | "hide" | undefined;
+  readonly review?: NonNullable<PullRequestListFilters["review"]> | undefined;
+  readonly checks?: NonNullable<PullRequestListFilters["checks"]> | undefined;
   readonly authors?: ReadonlyArray<string> | undefined;
   readonly labels?: ReadonlyArray<string> | undefined;
-  readonly sort?: PullRequestListSort;
+  readonly sort?: PullRequestListSort | undefined;
 }
 
 export type PullRequestListPreferencePatch = {
