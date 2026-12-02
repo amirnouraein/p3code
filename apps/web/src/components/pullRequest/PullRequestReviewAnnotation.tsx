@@ -180,6 +180,7 @@ export function PullRequestLineAnswerCard({
       ) : (
         <PullRequestCommentBody
           className="mt-2"
+          expandedKey={`answer:${answer.id}`}
           text={answer.text}
           cwd={cwd}
           environmentId={environmentId}
