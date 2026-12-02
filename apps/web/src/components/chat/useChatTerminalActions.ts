@@ -287,14 +287,14 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: m(msg('"{name}" failed', { name: script.name })),
+        title: m(msg`"${{ name: script.name }}" failed`),
         description:
           result._tag === "Failure"
             ? (thrownErrorMessage(squashAtomCommandFailure(result), m) ??
               m(msg("An unexpected error occurred.")))
             : exitCode === null
               ? m(msg("Its terminal closed before it finished."))
-              : m(msg("Exited with code {code}.", { code: exitCode })),
+              : m(msg`Exited with code ${{ code: exitCode }}.`),
         // A failed run leaves its shell open at the prompt; a closed one has nothing to show.
         ...(exitCode === null
           ? {}
@@ -389,8 +389,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
         const error = squashAtomCommandFailure(openResult);
         setThreadError(
           activeThreadId,
-          thrownErrorMessage(error, m) ??
-            m(msg('Failed to run script "{name}".', { name: script.name })),
+          thrownErrorMessage(error, m) ?? m(msg`Failed to run script "${{ name: script.name }}".`),
         );
       }
       return;
@@ -408,8 +407,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
         const error = squashAtomCommandFailure(writeResult);
         setThreadError(
           activeThreadId,
-          thrownErrorMessage(error, m) ??
-            m(msg('Failed to run script "{name}".', { name: script.name })),
+          thrownErrorMessage(error, m) ?? m(msg`Failed to run script "${{ name: script.name }}".`),
         );
       }
       return;

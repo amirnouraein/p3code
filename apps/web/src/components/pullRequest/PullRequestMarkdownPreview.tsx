@@ -97,13 +97,13 @@ export function PullRequestMarkdownPreview(props: MarkdownPreviewProps) {
       resetKeys={[props.contents]}
       fallback={
         <p className="px-6 py-5 text-xs text-muted-foreground">
-          {gt("The preview could not be loaded.")}
+          {gt`The preview could not be loaded.`}
         </p>
       }
     >
       <Suspense
         fallback={
-          <p className="px-6 py-5 text-xs text-muted-foreground">{gt("Loading preview...")}</p>
+          <p className="px-6 py-5 text-xs text-muted-foreground">{gt`Loading preview...`}</p>
         }
       >
         <MarkdownPreviewBody {...props} />
@@ -232,7 +232,7 @@ function MarkdownPreviewBody(props: MarkdownPreviewProps) {
           variant="popover"
           size="lg"
           role="search"
-          aria-label={gt("Find in page")}
+          aria-label={gt`Find in page`}
           className="w-[min(22rem,100%)]"
         >
           <InputGroupInput
@@ -242,8 +242,8 @@ function MarkdownPreviewBody(props: MarkdownPreviewProps) {
             type="search"
             size="sm"
             value={find.query}
-            aria-label={gt("Find in page")}
-            placeholder={gt("Find in page")}
+            aria-label={gt`Find in page`}
+            placeholder={gt`Find in page`}
             maxLength={200}
             spellCheck={false}
             autoComplete="off"
@@ -263,7 +263,7 @@ function MarkdownPreviewBody(props: MarkdownPreviewProps) {
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={gt("Previous match")}
+              aria-label={gt`Previous match`}
               disabled={matchCount === 0 || find.query.length === 0}
               onClick={() => stepFind(-1)}
             >
@@ -272,18 +272,13 @@ function MarkdownPreviewBody(props: MarkdownPreviewProps) {
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={gt("Next match")}
+              aria-label={gt`Next match`}
               disabled={matchCount === 0 || find.query.length === 0}
               onClick={() => stepFind(1)}
             >
               <ChevronDownIcon />
             </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label={gt("Close find")}
-              onClick={closeFind}
-            >
+            <Button size="icon-xs" variant="ghost" aria-label={gt`Close find`} onClick={closeFind}>
               <XIcon />
             </Button>
           </InputGroupAddon>
@@ -330,14 +325,14 @@ function MarkdownPreviewBody(props: MarkdownPreviewProps) {
                       <Button
                         size="icon-xs"
                         variant="outline"
-                        aria-label={gt("Comment on this block")}
+                        aria-label={gt`Comment on this block`}
                         onClick={() => props.onComment(range)}
                       />
                     }
                   >
                     <MessageSquarePlusIcon />
                   </TooltipTrigger>
-                  <TooltipPopup side="left">{gt("Comment on this block")}</TooltipPopup>
+                  <TooltipPopup side="left">{gt`Comment on this block`}</TooltipPopup>
                 </Tooltip>
               </span>
             )}
