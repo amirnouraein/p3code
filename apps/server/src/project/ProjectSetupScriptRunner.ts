@@ -500,14 +500,17 @@ export const make = Effect.gen(function* () {
     });
     const { completionShell, commandLine } = yield* Effect.gen(function* () {
       const shell = yield* terminalManager
-        .open({
-          threadId,
-          terminalId,
-          stopOnSettle: input.stopOnSettle,
-          cwd,
-          worktreePath: input.worktreePath,
-          env: { ...env, NO_COLOR: "1", FORCE_COLOR: "0" },
-        })
+        .open(
+          {
+            threadId,
+            terminalId,
+            stopOnSettle: input.stopOnSettle,
+            cwd,
+            worktreePath: input.worktreePath,
+            env: { ...env, NO_COLOR: "1", FORCE_COLOR: "0" },
+          },
+          { closeOnInterrupt: true },
+        )
         .pipe(
           Effect.andThen(() =>
             terminalManager
@@ -728,7 +731,6 @@ export const make = Effect.gen(function* () {
       closeOnSuccess: trigger === "settle",
       errorContext,
     });
-
     return {
       status: "started",
       scriptId: script.id,

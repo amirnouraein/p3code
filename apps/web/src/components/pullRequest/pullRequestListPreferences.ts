@@ -7,7 +7,6 @@ import {
   PullRequestListFilters,
   PullRequestListState,
 } from "@t3tools/contracts";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 
 export const PullRequestListSort = Schema.Literals([
   "ready",
@@ -51,8 +50,18 @@ const LABELS_MAX = 10;
 const AUTHORS_MAX = 10;
 const PROJECTS_MAX = 50;
 const BoundedPreference = Schema.String.check(Schema.isMaxLength(TEXT_MAX));
-const bounded = (value: string) =>
-  value.slice(0, splitsSurrogatePair(value, TEXT_MAX) ? TEXT_MAX - 1 : TEXT_MAX);
+const filterTextGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+export function boundPullRequestFilterText(value: string): string {
+  if (value.length <= TEXT_MAX) return value;
+  // Cut between grapheme clusters so a flag or joined emoji is never left half drawn.
+  let end = 0;
+  for (const { index, segment } of filterTextGraphemes.segment(value)) {
+    if (index + segment.length > TEXT_MAX) break;
+    end = index + segment.length;
+  }
+  return value.slice(0, end);
+}
 export const PullRequestListPreferencesSchema = Schema.Struct({
   involvement: PullRequestInvolvement,
   state: PullRequestListState,
@@ -95,15 +104,19 @@ export function pullRequestListPreferences(
     ...(search.environmentId ? { environmentId: search.environmentId } : {}),
     ...(search.projectId ? { projectId: search.projectId } : {}),
     ...(search.projects?.length
-      ? { projects: search.projects.slice(0, PROJECTS_MAX).map(bounded) }
+      ? { projects: search.projects.slice(0, PROJECTS_MAX).map(boundPullRequestFilterText) }
       : {}),
-    ...(search.host ? { host: bounded(search.host) } : {}),
-    ...(search.q ? { q: bounded(search.q) } : {}),
+    ...(search.host ? { host: boundPullRequestFilterText(search.host) } : {}),
+    ...(search.q ? { q: boundPullRequestFilterText(search.q) } : {}),
     ...(search.draft ? { draft: search.draft } : {}),
     ...(search.review ? { review: search.review } : {}),
     ...(search.checks ? { checks: search.checks } : {}),
-    ...(authors.length > 0 ? { authors: authors.slice(0, AUTHORS_MAX).map(bounded) } : {}),
-    ...(search.labels?.length ? { labels: search.labels.slice(0, LABELS_MAX).map(bounded) } : {}),
+    ...(authors.length > 0
+      ? { authors: authors.slice(0, AUTHORS_MAX).map(boundPullRequestFilterText) }
+      : {}),
+    ...(search.labels?.length
+      ? { labels: search.labels.slice(0, LABELS_MAX).map(boundPullRequestFilterText) }
+      : {}),
     ...(search.sort && search.sort !== "ready" ? { sort: search.sort } : {}),
   };
 }
