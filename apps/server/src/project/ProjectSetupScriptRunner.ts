@@ -53,6 +53,7 @@ export interface ProjectSetupScriptRunnerResultStarted {
 export interface ProjectSetupScriptCompletion {
   readonly exitCode: number | null;
   readonly durationMs: number;
+  readonly skipped?: true;
 }
 
 export interface ProjectSetupScriptOutputLine {
@@ -79,6 +80,7 @@ export interface ProjectSetupScriptRunnerInput {
   readonly projectCwd?: string;
   readonly worktreePath: string;
   readonly trigger?: "setup" | "settle";
+  readonly canWriteCommand?: Effect.Effect<boolean>;
   readonly project?: {
     readonly id: ProjectId;
     readonly workspaceRoot: string;
@@ -308,13 +310,17 @@ export const make = Effect.gen(function* () {
       let reading = false;
       let carry = "";
 
-      const settle = (exitCode: number | null) =>
+      const settle = (exitCode: number | null, skipped?: true) =>
         Effect.suspend(() => {
           if (settled) return Effect.void;
           settled = true;
           return Clock.currentTimeMillis.pipe(
             Effect.flatMap((nowMs) =>
-              Deferred.succeed(done, { exitCode, durationMs: nowMs - startedAtMs }),
+              Deferred.succeed(done, {
+                exitCode,
+                durationMs: nowMs - startedAtMs,
+                ...(skipped === undefined ? {} : { skipped }),
+              }),
             ),
             Effect.asVoid,
           );
@@ -392,9 +398,8 @@ export const make = Effect.gen(function* () {
         lineBuffer = "";
         return handleLine(partial);
       });
-      const abandon = settle(null).pipe(
-        Effect.andThen(Deferred.succeed(promptReturned, undefined)),
-      );
+      const abandon = (skipped?: true) =>
+        settle(null, skipped).pipe(Effect.andThen(Deferred.succeed(promptReturned, undefined)));
       // Programs the script runs can toggle bracketed paste too, so only the startup prompt decides.
       const expectLineEditor = Effect.sync(() => {
         lineEditor = true;
@@ -466,6 +471,7 @@ export const make = Effect.gen(function* () {
     // Nothing closes a settle shell later, so a prompt hook still running (a git prompt)
     // must not fail an idle check and leave it holding the settled worktree.
     readonly closeOnSuccess?: boolean;
+    readonly canWriteCommand?: Effect.Effect<boolean>;
     readonly errorContext: {
       readonly threadId: string;
       readonly worktreePath: string;
@@ -532,7 +538,7 @@ export const make = Effect.gen(function* () {
         );
       const { shell } = opened;
       if (shell === null) {
-        yield* observed?.abandon ?? Effect.void;
+        yield* observed?.abandon() ?? Effect.void;
         return { completionShell: null, commandLine: null, shellPid: null };
       }
       const completionShell = resolveCompletionShell(shell);
@@ -570,30 +576,36 @@ export const make = Effect.gen(function* () {
             ),
           )
     ).pipe(
-      Effect.flatMap((shell) =>
-        shell === "exited" || commandLine === null
-          ? Effect.succeed(false)
-          : terminalManager
-              .write({
-                threadId,
-                terminalId,
-                // A shell that exited before this write would otherwise drop it without an error.
-                ...(shellPid === null ? {} : { expectedPid: shellPid }),
-                // macOS zsh garbles long typed-ahead multiline input; a live line editor takes it as one paste.
-                data: projectScriptTerminalInput(
-                  shell === "ready" && completionShell === "posix" && commandLine.includes("\r")
-                    ? `\x1b[200~${commandLine.replaceAll("\r", "\n")}\x1b[201~`
-                    : commandLine,
-                ),
-              })
-              .pipe(Effect.as(true)),
+      Effect.flatMap(
+        Effect.fnUntraced(function* (shell) {
+          if (shell === "exited" || commandLine === null) return false;
+          const writeInput = {
+            threadId,
+            terminalId,
+            // A shell that exited before this write would otherwise drop it without an error.
+            ...(shellPid === null ? {} : { expectedPid: shellPid }),
+            // macOS zsh garbles long typed-ahead multiline input; a live line editor takes it as one paste.
+            data: projectScriptTerminalInput(
+              shell === "ready" && completionShell === "posix" && commandLine.includes("\r")
+                ? `\x1b[200~${commandLine.replaceAll("\r", "\n")}\x1b[201~`
+                : commandLine,
+            ),
+          };
+          if (input.canWriteCommand === undefined) {
+            yield* terminalManager.write(writeInput);
+            return true;
+          }
+          const written = yield* terminalManager.writeAuthorized(writeInput, input.canWriteCommand);
+          if (!written) yield* observed?.abandon(true) ?? Effect.void;
+          return written;
+        }),
       ),
       Effect.catchCause((cause) =>
         Effect.logWarning("project script command was not written", {
           ...errorContext,
           terminalId,
           cause,
-        }).pipe(Effect.andThen(observed?.abandon ?? Effect.void), Effect.as(false)),
+        }).pipe(Effect.andThen(observed?.abandon() ?? Effect.void), Effect.as(false)),
       ),
       Effect.ensuring(Effect.sync(() => readiness.unsubscribe())),
       Effect.forkIn(serviceScope),
@@ -741,6 +753,7 @@ export const make = Effect.gen(function* () {
       }),
       observe: input.observeCompletion,
       closeOnSuccess: trigger === "settle",
+      ...(input.canWriteCommand === undefined ? {} : { canWriteCommand: input.canWriteCommand }),
       errorContext,
     });
     return {
