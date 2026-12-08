@@ -38,6 +38,10 @@ The list below is every fork commit not in upstream, as of 2026-11-23. Each entr
   - **Rendering:** the route `/_chat/pull-requests` has no `component`. The `_chat` layout renders `RetainedPullRequestsPage` instead.
   - **Bundle:** it lazy-loads `PullRequestsPage`, so the page stays out of the layout's bundle.
   - **Merge trap:** if a merge puts `component: PullRequestsPage` back on the route, the page mounts twice.
+- **Activity since your last comment** (not yet committed)
+  - **Behaviour:** under the Open/Draft icon, a PR row shows a speech-bubble icon when someone else commented or a commit landed after your last comment, and an hourglass when your comment is still the latest. Bot comments don't count. No icon if you haven't commented.
+  - **GitHub only:** the listing reads the last 20 comments, reviews and commits (`timelineItems` in `pullRequestListings.graphql`). If your comment is older than those 20, the row shows nothing. Other hosts leave `recentActivity` unset.
+  - **Files:** `pullRequestViewerActivity` in `packages/contracts/src/pullRequest.ts`, `gitHubPullRequestJson.ts`, `PullRequestService.ts` (`toEntry`), `PullRequestRow.tsx`, `pullRequestPresentation.tsx`.
 
 ### Pull request Code tab: Markdown preview
 

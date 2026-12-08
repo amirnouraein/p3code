@@ -63,6 +63,7 @@ const row = (fields: Record<string, unknown>) => ({
   repository: { nameWithOwner: "pingdotgg/t3code" },
   reviewRequests: { nodes: [] },
   labels: { nodes: [] },
+  timelineItems: { nodes: [] },
   commits: { nodes: [] },
   ...fields,
 });

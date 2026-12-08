@@ -23,6 +23,7 @@ import type {
   PullRequestMergeability,
   PullRequestReaction,
   PullRequestReactionContent,
+  PullRequestRecentActivity,
   PullRequestReviewCommentDraft,
   PullRequestReviewDecision,
   PullRequestReviewPosition,
@@ -372,6 +373,7 @@ export interface GitHubPullRequestListItem {
   readonly hasTeamReviewRequest: boolean;
   readonly labels: ReadonlyArray<PullRequestLabel>;
   readonly checksState: PullRequestChecksState | null;
+  readonly recentActivity?: ReadonlyArray<PullRequestRecentActivity>;
 }
 
 export interface GitHubPullRequestDetail extends GitHubPullRequestListItem {
@@ -926,9 +928,37 @@ function toRow(
         statusCheckRollup: rollupStates(node.commits),
       }),
       ...(stack === undefined ? {} : { stack }),
+      recentActivity: toRecentActivity(node.timelineItems),
     },
     repository: trimmed(node.repository.nameWithOwner),
   };
+}
+
+function toRecentActivity(
+  timeline: PullRequestRow["timelineItems"],
+): ReadonlyArray<PullRequestRecentActivity> {
+  return nodesOf(timeline).flatMap((node): ReadonlyArray<PullRequestRecentActivity> => {
+    if (node.__typename === "PullRequestCommit") {
+      const login = node.commit.author?.user?.login ?? null;
+      return [{ kind: "commit", at: node.commit.committedDate, login, isBot: false }];
+    }
+    const at =
+      node.__typename === "IssueComment"
+        ? node.createdAt
+        : node.__typename === "PullRequestReview"
+          ? node.submittedAt
+          : null;
+    if (at === null || !("author" in node)) return [];
+    const author = node.author;
+    return [
+      {
+        kind: "comment",
+        at,
+        login: author?.login ?? null,
+        isBot: author?.__typename === "Bot" || (author?.login.endsWith("[bot]") ?? false),
+      },
+    ];
+  });
 }
 
 function rollupStates(commits: {

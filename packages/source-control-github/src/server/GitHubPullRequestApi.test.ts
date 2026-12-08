@@ -250,6 +250,7 @@ const rowDefaults = {
   mergedAt: null,
   reviewRequests: { nodes: [] },
   labels: { nodes: [] },
+  timelineItems: { nodes: [] },
   commits: { nodes: [] },
 };
 

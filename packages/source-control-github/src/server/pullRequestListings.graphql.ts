@@ -52,7 +52,7 @@ export const Actor = Schema.Struct({
 export interface Actor extends Schema.Struct.Type<typeof Actor.fields> {}
 
 /** A review object for a given pull request. */
-export const PullRequestReview = Schema.Struct({
+export const LatestReviewsNodesPullRequestReview = Schema.Struct({
   /** Identifies the current state of the pull request review. */
   state: GraphQL.enumLiterals(Shared.PullRequestReviewState.literals),
   /** Returns whether or not a comment has been minimized. */
@@ -60,12 +60,12 @@ export const PullRequestReview = Schema.Struct({
   /** The actor who authored the comment. */
   author: Schema.NullOr(Actor)
 })
-export interface PullRequestReview extends Schema.Struct.Type<typeof PullRequestReview.fields> {}
+export interface LatestReviewsNodesPullRequestReview extends Schema.Struct.Type<typeof LatestReviewsNodesPullRequestReview.fields> {}
 
 /** The connection type for PullRequestReview. */
 export const PullRequestReviewConnection = Schema.Struct({
   /** A list of nodes. */
-  nodes: Schema.NullOr(Schema.Array(Schema.NullOr(PullRequestReview)))
+  nodes: Schema.NullOr(Schema.Array(Schema.NullOr(LatestReviewsNodesPullRequestReview)))
 })
 export interface PullRequestReviewConnection extends Schema.Struct.Type<typeof PullRequestReviewConnection.fields> {}
 
@@ -134,6 +134,75 @@ export const LabelConnection = Schema.Struct({
 })
 export interface LabelConnection extends Schema.Struct.Type<typeof LabelConnection.fields> {}
 
+/** Represents a comment on an Issue. */
+export const IssueComment = Schema.Struct({
+  __typename: Schema.Literal("IssueComment"),
+  /** Identifies the date and time when the object was created. */
+  createdAt: Shared.DateTime,
+  /** The actor who authored the comment. */
+  author: Schema.NullOr(Actor)
+})
+export interface IssueComment extends Schema.Struct.Type<typeof IssueComment.fields> {}
+
+/** A review object for a given pull request. */
+export const TimelineItemsNodesPullRequestReview = Schema.Struct({
+  __typename: Schema.Literal("PullRequestReview"),
+  /** Identifies when the Pull Request Review was submitted */
+  submittedAt: Schema.NullOr(Shared.DateTime),
+  /** The actor who authored the comment. */
+  author: Schema.NullOr(Actor)
+})
+export interface TimelineItemsNodesPullRequestReview extends Schema.Struct.Type<typeof TimelineItemsNodesPullRequestReview.fields> {}
+
+/** A user is an individual's account on GitHub that owns repositories and can make new content. */
+export const UserUser = Schema.Struct({
+  /** The username used to login. */
+  login: Schema.String
+})
+export interface UserUser extends Schema.Struct.Type<typeof UserUser.fields> {}
+
+/** Represents an actor in a Git commit (ie. an author or committer). */
+export const GitActor = Schema.Struct({
+  /** The GitHub user corresponding to the email field. Null if no such user exists. */
+  user: Schema.NullOr(UserUser)
+})
+export interface GitActor extends Schema.Struct.Type<typeof GitActor.fields> {}
+
+/** Represents a Git commit. */
+export const TimelineItemsNodesCommitCommit = Schema.Struct({
+  /** The datetime when this commit was committed. */
+  committedDate: Shared.DateTime,
+  /** Authorship details of the commit. */
+  author: Schema.NullOr(GitActor)
+})
+export interface TimelineItemsNodesCommitCommit extends Schema.Struct.Type<typeof TimelineItemsNodesCommitCommit.fields> {}
+
+/** Represents a Git commit part of a pull request. */
+export const TimelineItemsNodesPullRequestCommit = Schema.Struct({
+  __typename: Schema.Literal("PullRequestCommit"),
+  /** The Git commit object */
+  commit: TimelineItemsNodesCommitCommit
+})
+export interface TimelineItemsNodesPullRequestCommit extends Schema.Struct.Type<typeof TimelineItemsNodesPullRequestCommit.fields> {}
+
+/** An item in a pull request timeline */
+export const PullRequestTimelineItemsOther = Schema.Struct({
+  __typename: GraphQL.otherTypename<Shared.Typename.PullRequestTimelineItems>()(["IssueComment", "PullRequestReview", "PullRequestCommit"])
+})
+export interface PullRequestTimelineItemsOther extends Schema.Struct.Type<typeof PullRequestTimelineItemsOther.fields> {}
+
+/** The connection type for PullRequestTimelineItems. */
+export const PullRequestTimelineItemsConnection = Schema.Struct({
+  /** A list of nodes. */
+  nodes: Schema.NullOr(Schema.Array(Schema.NullOr(Schema.Union([
+    IssueComment,
+    TimelineItemsNodesPullRequestReview,
+    TimelineItemsNodesPullRequestCommit,
+    PullRequestTimelineItemsOther
+  ]))))
+})
+export interface PullRequestTimelineItemsConnection extends Schema.Struct.Type<typeof PullRequestTimelineItemsConnection.fields> {}
+
 /** Represents the rollup for both the check runs and status for a commit. */
 export const StatusCheckRollup = Schema.Struct({
   /** The combined status for the commit. */
@@ -142,23 +211,23 @@ export const StatusCheckRollup = Schema.Struct({
 export interface StatusCheckRollup extends Schema.Struct.Type<typeof StatusCheckRollup.fields> {}
 
 /** Represents a Git commit. */
-export const Commit = Schema.Struct({
+export const CommitsNodesCommitCommit = Schema.Struct({
   /** Check and Status rollup information for this commit. */
   statusCheckRollup: Schema.NullOr(StatusCheckRollup)
 })
-export interface Commit extends Schema.Struct.Type<typeof Commit.fields> {}
+export interface CommitsNodesCommitCommit extends Schema.Struct.Type<typeof CommitsNodesCommitCommit.fields> {}
 
 /** Represents a Git commit part of a pull request. */
-export const PullRequestCommit = Schema.Struct({
+export const CommitsNodesPullRequestCommit = Schema.Struct({
   /** The Git commit object */
-  commit: Commit
+  commit: CommitsNodesCommitCommit
 })
-export interface PullRequestCommit extends Schema.Struct.Type<typeof PullRequestCommit.fields> {}
+export interface CommitsNodesPullRequestCommit extends Schema.Struct.Type<typeof CommitsNodesPullRequestCommit.fields> {}
 
 /** The connection type for PullRequestCommit. */
 export const PullRequestCommitConnection = Schema.Struct({
   /** A list of nodes. */
-  nodes: Schema.NullOr(Schema.Array(Schema.NullOr(PullRequestCommit)))
+  nodes: Schema.NullOr(Schema.Array(Schema.NullOr(CommitsNodesPullRequestCommit)))
 })
 export interface PullRequestCommitConnection extends Schema.Struct.Type<typeof PullRequestCommitConnection.fields> {}
 
@@ -213,6 +282,8 @@ export const PullRequestRow = Schema.Struct({
   reviewRequests: Schema.NullOr(ReviewRequestConnection),
   /** A list of labels associated with the object. */
   labels: Schema.NullOr(LabelConnection),
+  /** A list of events, comments, commits, etc. associated with the pull request. */
+  timelineItems: PullRequestTimelineItemsConnection,
   /** A list of commits present in this pull request's head branch not present in the base branch. */
   commits: PullRequestCommitConnection
 })
@@ -270,7 +341,7 @@ export const PullRequestSearch = GraphQL.query("PullRequestSearch", {
       { name: "search", body: ["(query:$", "q", " type:ISSUE first:$", "first", " after:$", "after", "){pageInfo{hasNextPage endCursor}nodes{__typename...", "PullRequestRow", "}}"] }
     ],
     fragments: [
-      { name: "PullRequestRow", body: ["on PullRequest{stack@include(if:$", "stacks", "){number size baseRefName}stackEntry@include(if:$", "stacks", "){position}number title url author{__typename login avatarUrl...on User{name}}headRefName baseRefName state isDraft mergeable reviewDecision latestReviews(first:20){nodes{state isMinimized author{__typename login}}}additions@include(if:$", "stats", ")deletions@include(if:$", "stats", ")createdAt updatedAt mergedAt repository{nameWithOwner}reviewRequests(first:20){nodes{requestedReviewer{__typename...on User{login}...on Team{slug}}}}labels(first:20){nodes{name color description}}commits(last:1){nodes{commit{statusCheckRollup{state}}}}}"] }
+      { name: "PullRequestRow", body: ["on PullRequest{stack@include(if:$", "stacks", "){number size baseRefName}stackEntry@include(if:$", "stacks", "){position}number title url author{__typename login avatarUrl...on User{name}}headRefName baseRefName state isDraft mergeable reviewDecision latestReviews(first:20){nodes{state isMinimized author{__typename login}}}additions@include(if:$", "stats", ")deletions@include(if:$", "stats", ")createdAt updatedAt mergedAt repository{nameWithOwner}reviewRequests(first:20){nodes{requestedReviewer{__typename...on User{login}...on Team{slug}}}}labels(first:20){nodes{name color description}}timelineItems(last:20 itemTypes:[ISSUE_COMMENT PULL_REQUEST_REVIEW PULL_REQUEST_COMMIT]){nodes{__typename...on IssueComment{createdAt author{__typename login}}...on PullRequestReview{submittedAt author{__typename login}}...on PullRequestCommit{commit{committedDate author{user{login}}}}}}commits(last:1){nodes{commit{statusCheckRollup{state}}}}}"] }
     ]
   },
   variables: {
@@ -322,7 +393,7 @@ export const PullRequestList = GraphQL.query("PullRequestList", {
       { name: "repository", body: ["(owner:$", "owner", " name:$", "name", "){pullRequests(first:$", "first", " after:$", "after", " states:$", "states", " orderBy:{field:CREATED_AT direction:DESC}){pageInfo{hasNextPage endCursor}nodes{...", "PullRequestRow", "}}}"] }
     ],
     fragments: [
-      { name: "PullRequestRow", body: ["on PullRequest{stack@include(if:$", "stacks", "){number size baseRefName}stackEntry@include(if:$", "stacks", "){position}number title url author{__typename login avatarUrl...on User{name}}headRefName baseRefName state isDraft mergeable reviewDecision latestReviews(first:20){nodes{state isMinimized author{__typename login}}}additions@include(if:$", "stats", ")deletions@include(if:$", "stats", ")createdAt updatedAt mergedAt repository{nameWithOwner}reviewRequests(first:20){nodes{requestedReviewer{__typename...on User{login}...on Team{slug}}}}labels(first:20){nodes{name color description}}commits(last:1){nodes{commit{statusCheckRollup{state}}}}}"] }
+      { name: "PullRequestRow", body: ["on PullRequest{stack@include(if:$", "stacks", "){number size baseRefName}stackEntry@include(if:$", "stacks", "){position}number title url author{__typename login avatarUrl...on User{name}}headRefName baseRefName state isDraft mergeable reviewDecision latestReviews(first:20){nodes{state isMinimized author{__typename login}}}additions@include(if:$", "stats", ")deletions@include(if:$", "stats", ")createdAt updatedAt mergedAt repository{nameWithOwner}reviewRequests(first:20){nodes{requestedReviewer{__typename...on User{login}...on Team{slug}}}}labels(first:20){nodes{name color description}}timelineItems(last:20 itemTypes:[ISSUE_COMMENT PULL_REQUEST_REVIEW PULL_REQUEST_COMMIT]){nodes{__typename...on IssueComment{createdAt author{__typename login}}...on PullRequestReview{submittedAt author{__typename login}}...on PullRequestCommit{commit{committedDate author{user{login}}}}}}commits(last:1){nodes{commit{statusCheckRollup{state}}}}}"] }
     ]
   },
   variables: {

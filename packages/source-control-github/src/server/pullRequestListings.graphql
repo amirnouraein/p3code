@@ -70,6 +70,36 @@ fragment PullRequestRow on PullRequest {
       description
     }
   }
+  # The newest comments, reviews and commits, to tell whether anyone acted after the viewer last
+  # commented. A viewer comment older than these twenty items reads as unknown.
+  timelineItems(last: 20, itemTypes: [ISSUE_COMMENT, PULL_REQUEST_REVIEW, PULL_REQUEST_COMMIT]) {
+    nodes {
+      ... on IssueComment {
+        createdAt
+        author {
+          __typename
+          login
+        }
+      }
+      ... on PullRequestReview {
+        submittedAt
+        author {
+          __typename
+          login
+        }
+      }
+      ... on PullRequestCommit {
+        commit {
+          committedDate
+          author {
+            user {
+              login
+            }
+          }
+        }
+      }
+    }
+  }
   # GitHub's rollup for the head commit, one enum, rather than the whole check list: measured at a
   # hundred rows, 0.8s -> 3.0s and 15 KB, against 425 KB for the same verdict as a check array.
   commits(last: 1) {

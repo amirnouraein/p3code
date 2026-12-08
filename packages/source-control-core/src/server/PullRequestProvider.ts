@@ -42,6 +42,7 @@ import type {
   PullRequestViewerPermissions,
   PullRequestVisibility,
   SourceControlProviderKind,
+  PullRequestRecentActivity,
 } from "@t3tools/contracts";
 import { SourceControlProviderKind as SourceControlProviderKindSchema } from "@t3tools/contracts";
 
@@ -111,6 +112,8 @@ export interface ProviderChangeRequest {
   readonly checksState?: PullRequestChecksState | null | undefined;
   /** Absent where the host has no private change requests or names no visibility. */
   readonly visibility?: PullRequestVisibility;
+  /** Absent where the host's listing does not read comments and commits. */
+  readonly recentActivity?: ReadonlyArray<PullRequestRecentActivity>;
 }
 
 export interface ProviderChangeRequestSummary {

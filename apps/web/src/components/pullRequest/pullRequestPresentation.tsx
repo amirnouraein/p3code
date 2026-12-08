@@ -8,6 +8,7 @@ import type {
   PullRequestMergeability,
   PullRequestReviewDecision,
   PullRequestState,
+  PullRequestViewerActivity,
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
@@ -17,6 +18,8 @@ import {
   CircleDotIcon,
   CircleSlashIcon,
   CircleXIcon,
+  HourglassIcon,
+  MessageCircleMoreIcon,
   OctagonXIcon,
   UserCheckIcon,
   UserRoundIcon,
@@ -102,6 +105,37 @@ export function PullRequestReviewDecisionGlyph({
 }) {
   const m = useMessages();
   const presentation = reviewDecisionPresentation(decision);
+  return (
+    <SharedTooltipTrigger
+      render={<span className="inline-flex shrink-0" />}
+      label={m(presentation.label)}
+    >
+      <presentation.Icon aria-hidden className={cn("size-3.5", presentation.toneClassName)} />
+      <span className="sr-only">{m(presentation.label)}</span>
+    </SharedTooltipTrigger>
+  );
+}
+
+const VIEWER_ACTIVITY_PRESENTATION = {
+  "new-activity": {
+    Icon: MessageCircleMoreIcon,
+    label: msg("New comments or commits since your last comment"),
+    toneClassName: "text-info-foreground",
+  },
+  "awaiting-reply": {
+    Icon: HourglassIcon,
+    label: msg("Your comment is the latest"),
+    toneClassName: "text-muted-foreground/60",
+  },
+} as const;
+
+export function PullRequestViewerActivityGlyph({
+  activity,
+}: {
+  activity: PullRequestViewerActivity;
+}) {
+  const m = useMessages();
+  const presentation = VIEWER_ACTIVITY_PRESENTATION[activity];
   return (
     <SharedTooltipTrigger
       render={<span className="inline-flex shrink-0" />}
