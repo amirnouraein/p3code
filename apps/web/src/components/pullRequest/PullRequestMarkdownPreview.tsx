@@ -291,7 +291,13 @@ function MarkdownPreviewBody(props: MarkdownPreviewProps) {
 
   return (
     // Focusable so a click into the text takes Cmd+F here; the desktop app has no find-in-page.
-    <div ref={previewRef} tabIndex={-1} data-owns-find="" className="font-sans outline-none">
+    <div
+      ref={previewRef}
+      tabIndex={-1}
+      data-owns-find=""
+      data-markdown-find-highlights={find?.query ? "" : undefined}
+      className="font-sans outline-none"
+    >
       {find === null
         ? null
         : find.host === null
