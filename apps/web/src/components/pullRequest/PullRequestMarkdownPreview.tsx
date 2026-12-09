@@ -1,6 +1,7 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
+import { findThreadSearchOccurrences } from "@t3tools/shared/threadSearch";
 import { useGT } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon, MessageSquarePlusIcon, XIcon } from "lucide-react";
 import {
@@ -17,6 +18,7 @@ import { createPortal } from "react-dom";
 
 import type { MarkdownExtensions } from "../../markdown/wordsHast";
 import ChatMarkdown from "../ChatMarkdown";
+import { collectFindRuns, findRunRange } from "../chat/threadFindHighlights";
 import { RenderErrorBoundary } from "../RenderErrorBoundary";
 import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
@@ -33,23 +35,13 @@ const PREVIEW_EXTENSIONS: MarkdownExtensions = { wrapBlock: markdownPreviewBlock
 const FIND_HIGHLIGHT = "t3-markdown-find";
 const FIND_ACTIVE_HIGHLIGHT = "t3-markdown-find-active";
 
-/** Case-insensitive matches of `query` in the text under `root`. */
-// ponytail: matches within one text node, so a match across `a **b**` is missed; join a block's text nodes if that matters.
+/** Matches of `query` under `root`, as thread find matches: across inline formatting, not blocks. */
 function findRanges(root: HTMLElement, query: string): Range[] {
-  const needle = query.toLocaleLowerCase();
-  if (needle.length === 0) return [];
-  const ranges: Range[] = [];
-  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    const text = (node.nodeValue ?? "").toLocaleLowerCase();
-    for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + needle.length)) {
-      const range = root.ownerDocument.createRange();
-      range.setStart(node, at);
-      range.setEnd(node, at + needle.length);
-      ranges.push(range);
-    }
-  }
-  return ranges;
+  return collectFindRuns(root).flatMap((run) =>
+    findThreadSearchOccurrences(run.text, query).flatMap(
+      (offset) => findRunRange(run, offset, query.length) ?? [],
+    ),
+  );
 }
 
 /**
