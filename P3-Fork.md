@@ -17,14 +17,6 @@ This repository is **P3 Code**, a personal fork of [T3 Code](https://github.com/
 
 The list below is every fork commit not in upstream, as of 2026-11-23. Each entry names the files where the change lives, so a merge can check them first.
 
-### Project scripts
-
-- **Background project scripts** (`6d9e94ea16`)
-  - **Behaviour:** a script can be set to "Run in the background without a terminal". Its button shows a spinner while it runs (click to stop it), a check on success, and a cross on failure. A failure toast has "Show output", which opens the hidden terminal.
-  - **Server:** adds the `terminal.runCommand` RPC. It reuses the setup script runner's completion sentinel, so exit codes are accurate in every shell.
-  - **Nushell:** the wrapper uses the shell's starting directory instead of `T3CODE_WORKTREE_PATH`, so it also works outside worktrees.
-  - **Removed:** the `.agents/skills` directory. Don't bring it back in a merge.
-
 ### Pull request list
 
 - **Several authors and projects in PR filters** (`274ee6acd8`, fix `462352a110`)
