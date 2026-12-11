@@ -50,4 +50,11 @@ describe("pull requests route search", () => {
       selectedEnvironmentId: "env-2",
     });
   });
+
+  it("reads authors and projects, and a single author from older links", () => {
+    expect(
+      matchedSearch("/pull-requests?authors=%5B%22me%22%2C%22octocat%22%5D&projects=%5B%22a%22%5D"),
+    ).toMatchObject({ authors: ["me", "octocat"], projects: ["a"] });
+    expect(matchedSearch("/pull-requests?author=octocat")?.authors).toEqual(["octocat"]);
+  });
 });

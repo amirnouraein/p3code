@@ -24,12 +24,14 @@ export interface PullRequestListPreferences {
   readonly state: PullRequestListState;
   readonly environmentId?: EnvironmentId | undefined;
   readonly projectId?: ProjectId | undefined;
+  /** Picked projects, as `pullRequestProjectKey`s; `projectId` is a project a link named. */
+  readonly projects?: ReadonlyArray<string> | undefined;
   readonly host?: string | undefined;
   readonly q?: string | undefined;
   readonly draft?: "only" | "hide" | undefined;
   readonly review?: NonNullable<PullRequestListFilters["review"]> | undefined;
   readonly checks?: NonNullable<PullRequestListFilters["checks"]> | undefined;
-  readonly author?: string | undefined;
+  readonly authors?: ReadonlyArray<string> | undefined;
   readonly labels?: ReadonlyArray<string> | undefined;
   readonly sort?: PullRequestListSort | undefined;
 }
@@ -45,6 +47,8 @@ const DEFAULT_PULL_REQUEST_LIST_PREFERENCES = {
 
 const TEXT_MAX = 200;
 const LABELS_MAX = 10;
+const AUTHORS_MAX = 10;
+const PROJECTS_MAX = 50;
 const BoundedPreference = Schema.String.check(Schema.isMaxLength(TEXT_MAX));
 const filterTextGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -63,12 +67,17 @@ export const PullRequestListPreferencesSchema = Schema.Struct({
   state: PullRequestListState,
   environmentId: Schema.optional(EnvironmentId),
   projectId: Schema.optional(ProjectId),
+  projects: Schema.optional(
+    Schema.Array(BoundedPreference).check(Schema.isMaxLength(PROJECTS_MAX)),
+  ),
   host: Schema.optional(BoundedPreference),
   q: Schema.optional(BoundedPreference),
   draft: PullRequestListFilters.fields.draft,
   review: PullRequestListFilters.fields.review,
   checks: PullRequestListFilters.fields.checks,
+  /** Saved before several authors could be picked. */
   author: Schema.optional(BoundedPreference),
+  authors: Schema.optional(Schema.Array(BoundedPreference).check(Schema.isMaxLength(AUTHORS_MAX))),
   labels: Schema.optional(Schema.Array(BoundedPreference).check(Schema.isMaxLength(LABELS_MAX))),
   sort: Schema.optional(PullRequestListSort),
 });
@@ -88,17 +97,23 @@ function resolvePreferenceStorage(
 export function pullRequestListPreferences(
   search: PullRequestListPreferences | typeof PullRequestListPreferencesSchema.Type,
 ): PullRequestListPreferences {
+  const authors = search.authors ?? ("author" in search && search.author ? [search.author] : []);
   return {
     involvement: search.involvement,
     state: search.state,
     ...(search.environmentId ? { environmentId: search.environmentId } : {}),
     ...(search.projectId ? { projectId: search.projectId } : {}),
+    ...(search.projects?.length
+      ? { projects: search.projects.slice(0, PROJECTS_MAX).map(boundPullRequestFilterText) }
+      : {}),
     ...(search.host ? { host: boundPullRequestFilterText(search.host) } : {}),
     ...(search.q ? { q: boundPullRequestFilterText(search.q) } : {}),
     ...(search.draft ? { draft: search.draft } : {}),
     ...(search.review ? { review: search.review } : {}),
     ...(search.checks ? { checks: search.checks } : {}),
-    ...(search.author ? { author: boundPullRequestFilterText(search.author) } : {}),
+    ...(authors.length > 0
+      ? { authors: authors.slice(0, AUTHORS_MAX).map(boundPullRequestFilterText) }
+      : {}),
     ...(search.labels?.length
       ? { labels: search.labels.slice(0, LABELS_MAX).map(boundPullRequestFilterText) }
       : {}),

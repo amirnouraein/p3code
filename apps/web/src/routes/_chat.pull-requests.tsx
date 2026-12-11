@@ -21,7 +21,7 @@ function searchString(value: unknown, maxLength: number) {
   return trimmed ? trimmed.slice(0, maxLength) : undefined;
 }
 
-function pullRequestSearchLabels(raw: unknown): PullRequestsSearch["labels"] {
+function pullRequestSearchLabels(raw: unknown, limit = 10): PullRequestsSearch["labels"] {
   const values = (Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : []).slice(
     0,
     MAX_SEARCH_LABEL_CANDIDATES,
@@ -35,7 +35,7 @@ function pullRequestSearchLabels(raw: unknown): PullRequestsSearch["labels"] {
     if (value.length === 0 || seen.has(key)) continue;
     labels.push(value);
     seen.add(key);
-    if (labels.length === 10) break;
+    if (labels.length === limit) break;
   }
   return labels.length === 0 ? undefined : labels;
 }
@@ -58,6 +58,7 @@ export const Route = createFileRoute("/_chat/pull-requests")({
         ? raw.number
         : undefined,
     projectId: Option.getOrUndefined(decodeProjectId(raw.projectId)),
+    projects: pullRequestSearchLabels(raw.projects, 50),
     environmentId: Option.getOrUndefined(decodeEnvironmentId(raw.environmentId)),
     host:
       typeof raw.host === "string"
@@ -79,10 +80,8 @@ export const Route = createFileRoute("/_chat/pull-requests")({
         ? raw.review
         : undefined,
     checks: raw.checks === "passing" || raw.checks === "failing" ? raw.checks : undefined,
-    author:
-      typeof raw.author === "string"
-        ? boundPullRequestFilterText(raw.author.trim()) || undefined
-        : undefined,
+    // `author` is the parameter links used before several authors could be picked.
+    authors: pullRequestSearchLabels(raw.authors ?? raw.author),
     labels: pullRequestSearchLabels(raw.labels),
   }),
   component: PullRequestsPage,

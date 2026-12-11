@@ -17,7 +17,7 @@ const preferences = {
   draft: "hide",
   review: "review-required",
   checks: "passing",
-  author: "me",
+  authors: ["me", "octocat"],
   labels: ["bug", "priority"],
   sort: "updated",
 } as const satisfies PullRequestListPreferences;

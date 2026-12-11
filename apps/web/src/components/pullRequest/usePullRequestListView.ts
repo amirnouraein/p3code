@@ -47,6 +47,10 @@ import {
 } from "./pullRequestProjectAssignment.logic";
 import { pullRequestFilterProjects } from "@t3tools/client-runtime/pull-request-project-filter";
 import { pullRequestListEntryId } from "./pullRequestListGroups.logic";
+import {
+  pullRequestPickedProjectQueries,
+  pullRequestPickedProjectScope,
+} from "./pullRequestPickedProjects.logic";
 
 export interface PullRequestsSearch extends PullRequestListPreferences {
   readonly selectedUrl?: string | undefined;
@@ -98,8 +102,17 @@ export function usePullRequestScope(
   const environmentLabels = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
-  const scopedProjectId = resolveProjectScope(search.projectId, projects, projectsKnown);
-  const scopedProject = findScopedProject(projects, scopedEnvironmentId, scopedProjectId);
+  const picked = pullRequestPickedProjectScope(search, projects);
+  const scopedProjectId = resolveProjectScope(
+    search.projectId ?? picked.onlyId,
+    projects,
+    projectsKnown,
+  );
+  const scopedProject = findScopedProject(
+    projects,
+    picked.onlyEnvironmentId ?? scopedEnvironmentId,
+    scopedProjectId,
+  );
   const scopedProjects = pullRequestFilterProjects(projects, environmentLabels, scopedProject);
 
   const selectedHost = search.selectedHost ?? search.host;
@@ -126,13 +139,15 @@ export function usePullRequestScope(
     linkedProjectId === undefined && search.repository !== undefined
       ? projectForRepository
       : findScopedProject(projects, selectedEnvironmentId, linkedProjectId ?? scopedProjectId);
-  const queryEnvironmentIds = resolveQueryEnvironmentIds(
-    environmentIds,
-    projects,
-    scopedProject,
-    scopedProjectId,
-    projectsKnown,
-  );
+  const queryEnvironmentIds =
+    picked.queryEnvironmentIds(environmentIds) ??
+    resolveQueryEnvironmentIds(
+      environmentIds,
+      projects,
+      scopedProject,
+      scopedProjectId,
+      projectsKnown,
+    );
   const unreachable = new Set(
     environments.flatMap((environment) =>
       UNREACHABLE_PHASES.has(environment.connection.phase) ? [environment.environmentId] : [],
@@ -146,6 +161,7 @@ export function usePullRequestScope(
   }> => {
     const plain = queryEnvironmentIds.map((environmentId) => ({ environmentId }));
     if (!projectsKnown || scopedProjectId !== undefined) return plain;
+    if (picked.picked !== null) return pullRequestPickedProjectQueries(picked.picked);
     return pullRequestProjectQueries(projects, queryEnvironmentIds, availability, unreachable);
   };
   const environmentQueries = queriesFor(hostAvailability);
@@ -224,7 +240,7 @@ export function usePullRequestQueryFilters(search: PullRequestsSearch, typedQuer
     ...(search.draft ? { draft: search.draft } : {}),
     ...(search.review ? { review: search.review } : {}),
     ...(search.checks ? { checks: search.checks } : {}),
-    ...(search.author ? { author: search.author } : {}),
+    ...(search.authors ? { authors: search.authors } : {}),
     ...(search.labels ? { labels: search.labels.map((label) => [label]) } : {}),
   };
   const menuFiltered = Object.keys(menuFilters).length > 0;

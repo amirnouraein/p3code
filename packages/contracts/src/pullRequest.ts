@@ -46,6 +46,8 @@ export const PullRequestListFilters = Schema.Struct({
   labels: Schema.optional(Schema.Array(PullRequestQualifierValues).check(Schema.isMaxLength(10))),
   excludedLabels: Schema.optional(PullRequestQualifierValues),
   author: Schema.optional(PullRequestQualifierValue),
+  /** Any one of these authors suffices; `author`, from a typed query, must still hold too. */
+  authors: Schema.optional(PullRequestQualifierValues),
 });
 export type PullRequestListFilters = typeof PullRequestListFilters.Type;
 

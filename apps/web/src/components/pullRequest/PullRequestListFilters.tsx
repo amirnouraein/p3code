@@ -64,6 +64,7 @@ import {
 import { resolveFilterOptions } from "./pullRequestListOptions";
 import { PullRequestActorAvatar } from "./pullRequestPresentation";
 import { PullRequestGlyph } from "./pullRequestIcons";
+import { PullRequestProjectFilter } from "./PullRequestProjectFilter";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Unresolved } from "~/i18n/messages";
 
@@ -318,10 +319,10 @@ function PullRequestAuthorChoices({
   scope,
   onChange,
 }: {
-  value: string | undefined;
+  value: ReadonlyArray<string>;
   options: ReadonlyArray<PullRequestAuthorFacet>;
   scope: ReadonlyArray<PullRequestFilterOptionScope>;
-  onChange: (author: string | undefined) => void;
+  onChange: (authors: ReadonlyArray<string>) => void;
 }) {
   const gt = useGT();
   const [query, setQuery] = useState("");
@@ -329,15 +330,14 @@ function PullRequestAuthorChoices({
   const [seen, setSeen] = useState<ReadonlyArray<PullRequestActor>>([]);
   const remembered = rememberPullRequestAuthors(seen, hosted.authors);
   if (remembered !== seen) setSeen(remembered);
-  const login = value?.toLowerCase() ?? "";
-  const selected = selectedPullRequestAuthor(options, remembered, value);
+  const logins = new Set(value.map((login) => login.toLowerCase()));
+  // Chosen authors lead, so one the current search misses can still be seen and cleared.
   const visible = [
-    ...(selected ? [selected] : []),
+    ...value.flatMap((login) => selectedPullRequestAuthor(options, remembered, login) ?? []),
     ...pullRequestAuthorChoices(options, hosted.authors, query).filter(
-      (option) => option.actor.login.toLowerCase() !== login,
+      (option) => !logins.has(option.actor.login.toLowerCase()),
     ),
   ].slice(0, 30);
-  const select = (next: string) => next.toLowerCase() !== login && onChange(next || undefined);
   return (
     <>
       <MenuSearchInput
@@ -350,15 +350,26 @@ function PullRequestAuthorChoices({
         aria-label={gt`Search authors`}
       />
       <MenuPrimitive.List>
-        <MenuRadioGroup value={selected?.actor.login ?? value ?? ""} onValueChange={select}>
-          <MenuRadioItem value="">
-            <span className="flex min-w-0 items-center gap-2">
-              <LayersIcon aria-hidden className="size-3.5" />
-              <T>Anyone</T>
-            </span>
-          </MenuRadioItem>
-          {visible.map((option) => (
-            <MenuRadioItem key={option.actor.login.toLowerCase()} value={option.actor.login}>
+        <MenuCheckboxItem checked={value.length === 0} onCheckedChange={() => onChange([])}>
+          <span className="flex min-w-0 items-center gap-2">
+            <LayersIcon aria-hidden className="size-3.5" />
+            <T>Anyone</T>
+          </span>
+        </MenuCheckboxItem>
+        {visible.map((option) => {
+          const login = option.actor.login.toLowerCase();
+          return (
+            <MenuCheckboxItem
+              key={login}
+              checked={logins.has(login)}
+              onCheckedChange={(next) =>
+                onChange(
+                  next
+                    ? [...value, option.actor.login].slice(0, 10)
+                    : value.filter((author) => author.toLowerCase() !== login),
+                )
+              }
+            >
               <span className="flex min-w-0 items-center gap-2">
                 <PullRequestActorAvatar actor={option.actor} />
                 <span className="min-w-0 flex-1 truncate">{option.actor.login}</span>
@@ -374,16 +385,14 @@ function PullRequestAuthorChoices({
                   </span>
                 ) : null}
               </span>
-            </MenuRadioItem>
-          ))}
-          {visible.length === 0 && !hosted.isPending ? (
-            <MenuItem disabled>
-              {hosted.error === null
-                ? gt`No authors found`
-                : gt`Couldn't search authors on the host`}
-            </MenuItem>
-          ) : null}
-        </MenuRadioGroup>
+            </MenuCheckboxItem>
+          );
+        })}
+        {visible.length === 0 && !hosted.isPending ? (
+          <MenuItem disabled>
+            {hosted.error === null ? gt`No authors found` : gt`Couldn't search authors on the host`}
+          </MenuItem>
+        ) : null}
       </MenuPrimitive.List>
     </>
   );
@@ -395,10 +404,10 @@ function PullRequestAuthorFilter({
   scope,
   onChange,
 }: {
-  value: string | undefined;
+  value: ReadonlyArray<string>;
   options: ReadonlyArray<PullRequestAuthorFacet>;
   scope: ReadonlyArray<PullRequestFilterOptionScope>;
-  onChange: (author: string | undefined) => void;
+  onChange: (authors: ReadonlyArray<string>) => void;
 }) {
   const gt = useGT();
   return (
@@ -410,7 +419,17 @@ function PullRequestAuthorFilter({
             <T>Author</T>
           </span>
           <span className="min-w-0 max-w-32 truncate text-xs text-muted-foreground">
-            {value ?? gt`Anyone`}
+            {value.length === 0
+              ? gt`Anyone`
+              : value.length === 1
+                ? value[0]
+                : gt`${plural(
+                    { count: value.length },
+                    {
+                      one: part`${{ count: value.length }} selected`,
+                      other: part`${{ count: value.length }} selected`,
+                    },
+                  )}`}
           </span>
         </MenuSubTrigger>
         <MenuSubPopup>
@@ -569,10 +588,9 @@ export function PullRequestFiltersMenu({
   serverOptions,
   onServer,
   projects,
-  projectId,
-  projectEnvironmentId,
+  pickedProjects,
   unavailable,
-  onProject,
+  onProjects,
 }: {
   onOpenChange?: (open: boolean) => void;
   state: PullRequestListState;
@@ -593,10 +611,10 @@ export function PullRequestFiltersMenu({
   serverOptions: ReadonlyArray<PullRequestFilterOption<string>>;
   onServer: (server: EnvironmentId | undefined) => void;
   projects: ReadonlyArray<ProjectFaviconProject & { readonly id: ProjectId }>;
-  projectId: ProjectId | undefined;
-  projectEnvironmentId: EnvironmentId | undefined;
+  /** `pullRequestProjectKey`s. */
+  pickedProjects: ReadonlyArray<string>;
   unavailable: ReadonlyMap<string, string>;
-  onProject: (projectId: ProjectId | undefined, environmentId: EnvironmentId | undefined) => void;
+  onProjects: (projects: ReadonlyArray<string>) => void;
 }) {
   const gt = useGT();
   const resolve = useMessages();
@@ -606,11 +624,11 @@ export function PullRequestFiltersMenu({
     involvement !== "all",
     host,
     server,
-    projectId,
+    pickedProjects.length > 0,
     filters.draft,
     filters.review,
     filters.checks,
-    filters.author,
+    ...(filters.authors ?? []),
     ...selectedLabels,
   ].filter(Boolean).length;
   const updateFilters = (next: Partial<PullRequestListFilters>) =>
@@ -623,10 +641,6 @@ export function PullRequestFiltersMenu({
     updateFilters({
       [key]: value === UNFILTERED_VALUE ? undefined : value,
     } as Partial<PullRequestListFilters>);
-  const projectValue =
-    projectId === undefined || projectEnvironmentId === undefined
-      ? ALL_PROJECTS_VALUE
-      : pullRequestProjectKey({ id: projectId, environmentId: projectEnvironmentId });
   const projectOptions: ReadonlyArray<PullRequestFilterOption<string>> = [
     { value: ALL_PROJECTS_VALUE, label: gt`All projects`, Icon: LayersIcon },
     ...projects
@@ -673,10 +687,12 @@ export function PullRequestFiltersMenu({
         />
         <MenuSeparator />
         <PullRequestAuthorFilter
-          value={filters.author}
+          value={filters.authors ?? []}
           options={authorOptions}
           scope={optionScope}
-          onChange={(author) => updateFilters({ author })}
+          onChange={(authors) =>
+            updateFilters({ authors: authors.length > 0 ? authors : undefined })
+          }
         />
         <PullRequestLabelFilter
           value={selectedLabels}
@@ -731,15 +747,11 @@ export function PullRequestFiltersMenu({
           </>
         ) : null}
         <MenuSeparator />
-        <PullRequestFilterRadioSubmenu
-          label={gt({ context: "pull request filter" })`Project`}
-          value={projectValue}
+        <PullRequestProjectFilter
+          picked={pickedProjects}
           options={projectOptions}
-          onChange={(next) => {
-            const project = projects.find((candidate) => pullRequestProjectKey(candidate) === next);
-            if (project) onProject(project.id, project.environmentId);
-            else if (projectId !== undefined) onProject(undefined, undefined);
-          }}
+          allValue={ALL_PROJECTS_VALUE}
+          onChange={onProjects}
         />
       </MenuPopup>
     </Menu>
