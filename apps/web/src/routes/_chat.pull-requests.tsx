@@ -9,7 +9,6 @@ import {
 } from "../components/pullRequest/pullRequestListPreferences";
 import { SORT_OPTIONS } from "../components/pullRequest/pullRequestListOptions";
 import { type PullRequestsSearch } from "../components/pullRequest/usePullRequestListView";
-import { PullRequestsPage } from "../components/pullRequest/PullRequestsPage";
 
 const MAX_SEARCH_LABEL_CANDIDATES = 100;
 const decodeEnvironmentId = Schema.decodeUnknownOption(EnvironmentId);
@@ -84,5 +83,6 @@ export const Route = createFileRoute("/_chat/pull-requests")({
     authors: pullRequestSearchLabels(raw.authors ?? raw.author),
     labels: pullRequestSearchLabels(raw.labels),
   }),
-  component: PullRequestsPage,
+  // No component: the `_chat` layout renders `RetainedPullRequestsPage`, which keeps the page
+  // mounted while a thread is open. A component here would mount the page twice.
 });
