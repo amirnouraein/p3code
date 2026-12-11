@@ -95,7 +95,7 @@ function resolvePreferenceStorage(
 }
 
 export function pullRequestListPreferences(
-  search: PullRequestListPreferences | Schema.Schema.Type<typeof PullRequestListPreferencesSchema>,
+  search: PullRequestListPreferences | typeof PullRequestListPreferencesSchema.Type,
 ): PullRequestListPreferences {
   const authors = search.authors ?? ("author" in search && search.author ? [search.author] : []);
   return {
