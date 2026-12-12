@@ -97,6 +97,7 @@ query PullRequestSearch($q: String!, $first: Int!, $after: String, $stats: Boole
     }
     nodes {
       ...PullRequestRow
+      ...PullRequestRowActivity
     }
   }
 }
@@ -124,6 +125,7 @@ query PullRequestList(
       }
       nodes {
         ...PullRequestRow
+        ...PullRequestRowActivity
       }
     }
   }
@@ -137,6 +139,7 @@ query PullRequestSearchWithStacks($q: String!, $first: Int!, $after: String, $st
     }
     nodes {
       ...PullRequestRow
+      ...PullRequestRowActivity
       ...PullRequestRowStack
     }
   }

@@ -29,6 +29,7 @@ import {
 import { PullRequestPrivateMark } from "./PullRequestDetailLayout";
 import { PullRequestLabelChip, PullRequestReviewDecisionGlyph } from "./pullRequestPresentation";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { PullRequestViewerActivityGlyph } from "./PullRequestViewerActivityGlyph";
 
 const LABEL_SLOTS = [
   { overflow: "@xl/pr-row-meta:hidden" },
@@ -136,6 +137,11 @@ function PullRequestRowImpl({
           isDraft={entry.isDraft}
           mergeability={entry.mergeability}
           baseBranch={entry.baseBranch}
+          below={
+            entry.viewerActivity === undefined ? undefined : (
+              <PullRequestViewerActivityGlyph activity={entry.viewerActivity} />
+            )
+          }
           className="mt-0.75 self-start"
         />
         <PullRequestRowLines

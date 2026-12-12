@@ -23,6 +23,7 @@ import type {
   PullRequestMergeability,
   PullRequestReaction,
   PullRequestReactionContent,
+  PullRequestRecentActivity,
   PullRequestReviewCommentDraft,
   PullRequestReviewDecision,
   PullRequestReviewPosition,
@@ -57,6 +58,7 @@ import {
   PullRequestSearch,
   PullRequestSearchWithStacks,
 } from "./pullRequestListings.graphql.ts";
+import { gitHubPullRequestRecentActivity } from "./gitHubPullRequestRecentActivity.ts";
 import type { PullRequestActionSummary } from "./pullRequestMutations.graphql.ts";
 import type {
   CheckContext,
@@ -374,6 +376,7 @@ export interface GitHubPullRequestListItem {
   readonly hasTeamReviewRequest: boolean;
   readonly labels: ReadonlyArray<PullRequestLabel>;
   readonly checksState: PullRequestChecksState | null;
+  readonly recentActivity?: ReadonlyArray<PullRequestRecentActivity>;
 }
 
 export interface GitHubPullRequestDetail extends GitHubPullRequestListItem {
@@ -916,6 +919,7 @@ function toRow(
   const node = decodedNode.value;
   const decodedStack = decodeRowStack(entry);
   const stack = Exit.isSuccess(decodedStack) ? toStackMembership(decodedStack.value) : undefined;
+  const recentActivity = gitHubPullRequestRecentActivity(entry);
   const reviewRequests = nodesOf(node.reviewRequests).flatMap(
     (request): ReadonlyArray<ReviewRequestFields> => {
       const reviewer = request.requestedReviewer;
@@ -936,6 +940,7 @@ function toRow(
         statusCheckRollup: rollupStates(node.commits),
       }),
       ...(stack === undefined ? {} : { stack }),
+      ...(recentActivity === undefined ? {} : { recentActivity }),
     },
     repository: trimmed(node.repository.nameWithOwner),
   };

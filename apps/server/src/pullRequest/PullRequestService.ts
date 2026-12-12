@@ -21,6 +21,7 @@ import {
   PullRequestUnavailableError,
   matchesPullRequestAuthorFilters,
   pullRequestHostFilters,
+  pullRequestViewerActivity,
   type OrchestrationProjectShell,
   type ProjectId,
   type PullRequestAction,
@@ -1618,6 +1619,10 @@ export const make = Effect.gen(function* () {
     readonly observedAt: number;
   }): PullRequestListEntry => {
     const viewer = input.viewer.toLowerCase();
+    const viewerActivity =
+      input.item.recentActivity === undefined
+        ? undefined
+        : pullRequestViewerActivity(input.item.recentActivity, viewer);
     return {
       ...(input.item.stack === undefined ? {} : { stack: input.item.stack }),
       provider: input.project.api.kind,
@@ -1646,6 +1651,7 @@ export const make = Effect.gen(function* () {
         ? {}
         : { checksState: input.item.checksState }),
       ...(input.item.visibility === undefined ? {} : { visibility: input.item.visibility }),
+      ...(viewerActivity === undefined ? {} : { viewerActivity }),
       viewerReviewRequested:
         input.item.author?.login.toLowerCase() !== viewer &&
         input.item.reviewRequestLogins.some((login) => login.toLowerCase() === viewer),

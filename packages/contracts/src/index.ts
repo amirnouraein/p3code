@@ -38,6 +38,7 @@ export * from "./projectClone.ts";
 export * from "./speech.ts";
 export * from "./pullRequest.ts";
 export * from "./pullRequestAuthorFilters.ts";
+export * from "./pullRequestViewerActivity.ts";
 export * from "./pullRequestReviewGuide.ts";
 export * from "./issue.ts";
 export * from "./orchestrationDispatch.ts";
