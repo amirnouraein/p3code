@@ -167,6 +167,10 @@ import {
 import { changeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { TooltipPath } from "../ui/tooltip";
+import {
+  type MarkdownPreviewGroup,
+  usePullRequestMarkdownPreviews,
+} from "./PullRequestMarkdownPreview";
 
 interface ReviewAnnotationGroup {
   readonly threads: ReadonlyArray<PullRequestReviewThread>;
@@ -174,6 +178,7 @@ interface ReviewAnnotationGroup {
   readonly draft: boolean;
   readonly image?: { readonly url: string; readonly path: string };
   readonly withheld?: { readonly path: string; readonly status: WithheldFileStatus };
+  readonly markdownPreview?: MarkdownPreviewGroup<ReviewAnnotation>;
 }
 
 type WithheldFileStatus = "idle" | "loading" | "error" | "empty";
@@ -724,6 +729,13 @@ function PullRequestCodeTab({
     commit,
     cacheKey: `pull-request:${referenceKey}:${detail.updatedAt}:${commit ?? "all"}`,
   });
+  const markdownPreviews = usePullRequestMarkdownPreviews({
+    scope: scopeKey,
+    revision: `pull-request:${referenceKey}:${detail.updatedAt}:${commit ?? "all"}`,
+    environmentId,
+    reference,
+    commit,
+  });
   const completionScope = pullRequestCompletionScope(detail, environmentId, reference);
   const hostReview = detail.capabilities.review;
   const review = {
@@ -1266,7 +1278,7 @@ function PullRequestCodeTab({
       const withheld = omittedFileStats.get(path);
       if (withheld) ({ additions, deletions } = withheld);
     }
-    return (
+    const viewedToggle = (
       <FileViewedToggle
         fileKey={item.id}
         path={path}
@@ -1279,6 +1291,7 @@ function PullRequestCodeTab({
         }
       />
     );
+    return markdownPreviews.header(item, viewedToggle);
   };
 
   const diffViewOptions = {
@@ -2154,14 +2167,23 @@ function PullRequestCodeTab({
               }}
               viewerRef={attachCodeView}
               onScroll={codeViewScroll.onScroll}
-              items={items}
+              items={markdownPreviews.items(items, (markdownPreview) => ({
+                side: "additions",
+                lineNumber: 0,
+                metadata: { threads: [], pending: [], draft: false, markdownPreview },
+              }))}
               selectedLines={selectedLines}
               onSelectedLinesChange={setSelectedLines}
               options={diffViewOptions}
               renderCodeViewFooter={renderCodeViewFooter}
               renderHeaderPrefix={renderHeaderPrefix}
               renderHeaderMetadata={renderHeaderMetadata}
-              renderAnnotation={renderAnnotation}
+              renderAnnotation={markdownPreviews.renderAnnotation(renderAnnotation, {
+                cwd: detail.workspaceRoot,
+                repository: detail.repository,
+                commentable: canSelectLines && draft === null && !withheldRefetching,
+                onComment: (range, item) => beginComment(range, { item }),
+              })}
               unsafeCSSExtra={`${REPLACE_FILE_COUNTS_CSS}\n${CUT_LINES_CSS}`}
             />
           </FileViewedToggleContext>
