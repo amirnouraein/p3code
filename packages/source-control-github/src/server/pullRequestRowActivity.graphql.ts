@@ -87,6 +87,6 @@ export interface PullRequestTimelineItemsConnection extends Schema.Struct.Type<t
  */
 export const PullRequestRowActivity = Schema.Struct({
   /** A list of events, comments, commits, etc. associated with the pull request. */
-  timelineItems: PullRequestTimelineItemsConnection
+  timelineItems: Schema.optionalKey(PullRequestTimelineItemsConnection)
 })
 export interface PullRequestRowActivity extends Schema.Struct.Type<typeof PullRequestRowActivity.fields> {}

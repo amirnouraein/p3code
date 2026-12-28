@@ -1,4 +1,4 @@
-import type { PullRequestRecentActivity } from "@t3tools/contracts";
+import type { PullRequestRecentActivity } from "@t3tools/contracts/pullRequestViewerActivity";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 
@@ -11,7 +11,7 @@ export function gitHubPullRequestRecentActivity(
   entry: unknown,
 ): ReadonlyArray<PullRequestRecentActivity> | undefined {
   const decoded = decodeRowActivity(entry);
-  if (!Exit.isSuccess(decoded)) return undefined;
+  if (!Exit.isSuccess(decoded) || decoded.value.timelineItems === undefined) return undefined;
   return (decoded.value.timelineItems.nodes ?? []).flatMap(
     (node): ReadonlyArray<PullRequestRecentActivity> => {
       if (node === null) return [];

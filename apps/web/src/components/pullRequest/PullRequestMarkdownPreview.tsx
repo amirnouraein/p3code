@@ -1,6 +1,7 @@
 import type { CodeViewItem, DiffLineAnnotation, FileDiffMetadata } from "@pierre/diffs";
 import type { CodeViewAnnotationArgs, CodeViewDiffItem } from "@pierre/diffs/react";
-import type { EnvironmentId, PullRequestRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { useGT } from "gt-react";
 import { CodeIcon, EyeIcon, MessageSquarePlusIcon } from "lucide-react";
@@ -285,7 +286,7 @@ function MarkdownPreviewBody(props: MarkdownPreviewProps) {
                 cwd={props.cwd}
                 imageBaseDir={imageBaseDir}
                 environmentId={props.environmentId}
-                sourceControlMedia
+                sourceControlContent
                 sourceControlMediaRepository={props.repository}
               />
               {range === null ? null : (

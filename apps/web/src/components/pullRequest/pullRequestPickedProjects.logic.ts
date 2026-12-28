@@ -1,8 +1,5 @@
-import {
-  PULL_REQUEST_LIST_PROJECT_LIMIT,
-  type EnvironmentId,
-  type ProjectId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { PULL_REQUEST_LIST_PROJECT_LIMIT } from "@t3tools/contracts/pullRequest";
 
 import { pullRequestProjectKey } from "./PullRequestListFilters";
 

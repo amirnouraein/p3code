@@ -2,7 +2,8 @@
 # the viewer last commented. A viewer comment older than these twenty items reads as unknown.
 # Its own fragment, decoded on its own, so a row reads the same without it.
 fragment PullRequestRowActivity on PullRequest {
-  timelineItems(last: 20, itemTypes: [ISSUE_COMMENT, PULL_REQUEST_REVIEW, PULL_REQUEST_COMMIT]) {
+  timelineItems(last: 20, itemTypes: [ISSUE_COMMENT, PULL_REQUEST_REVIEW, PULL_REQUEST_COMMIT])
+    @skip(if: $brief) {
     nodes {
       ... on IssueComment {
         createdAt

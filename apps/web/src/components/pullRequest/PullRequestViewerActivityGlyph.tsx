@@ -1,4 +1,4 @@
-import type { PullRequestViewerActivity } from "@t3tools/contracts";
+import type { PullRequestViewerActivity } from "@t3tools/contracts/pullRequestViewerActivity";
 import { HourglassIcon, MessageCircleMoreIcon } from "lucide-react";
 import { msg, useMessages } from "gt-react";
 
