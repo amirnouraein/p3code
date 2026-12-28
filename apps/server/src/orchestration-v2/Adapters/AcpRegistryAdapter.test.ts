@@ -435,6 +435,37 @@ describe("AcpRegistryAdapter", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect.each([
+    { commandPath: "/root/.local/bin/freehand", instructed: false },
+    { commandPath: "/opt/bin/other-agent", instructed: true },
+  ])("sends only the user's prompt to freehand ($commandPath)", ({ commandPath, instructed }) =>
+    Effect.gen(function* () {
+      const prompts: Array<string> = [];
+      const reg = yield* openRegistryHarness({
+        settings: { source: "local", commandPath, commandArgs: ["acp"] },
+        runtime: {
+          initializeResult: AGY_INIT,
+          onPrompt: (payload) =>
+            Effect.sync(() => {
+              prompts.push(JSON.stringify(payload.prompt));
+              return END_TURN;
+            }),
+        },
+      });
+      yield* reg.thread.turn("one");
+      yield* reg.thread.turn("two", { runtimePolicy: { interactionMode: "plan" } });
+      if (instructed) {
+        assert.include(prompts[0], "<t3_code_instructions>");
+        assert.include(prompts[0], "<runtime_info>");
+        return;
+      }
+      assert.deepEqual(prompts, [
+        JSON.stringify([{ type: "text", text: "one" }]),
+        JSON.stringify([{ type: "text", text: "two" }]),
+      ]);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("continues an agy permission request after the prompt settles", () =>
     Effect.gen(function* () {
       const reg = yield* openRegistryHarness({

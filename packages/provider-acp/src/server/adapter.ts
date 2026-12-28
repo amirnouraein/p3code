@@ -785,6 +785,8 @@ export interface AcpAdapterFlavor {
     ) => Effect.Effect<void, EffectAcpErrors.AcpError>;
   };
   readonly runtimeHarness?: string;
+  /** Sends the user's prompt without T3's guidance, including its plan mode text. */
+  readonly omitInstructions?: boolean;
   readonly registerExtensions?: (
     context: AcpAdapterExtensionContext,
   ) => Effect.Effect<void, EffectAcpErrors.AcpError>;
@@ -12117,7 +12119,8 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             deliveredContext,
             isNativeSlashCommand,
           );
-          const text = isNativeSlashCommand
+          const omitInstructions = isNativeSlashCommand || flavor.omitInstructions === true;
+          const text = omitInstructions
             ? messageText
             : t3AcpPromptWithInstructions({
                 prompt: messageText,
@@ -12145,7 +12148,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const runtimeInstructionsDigest = runtimeInstructionDigest(runtimeInstructions);
           // The agent keeps its own history, so resend only after compaction or when the text changes.
           const sendRuntimeInstructions =
-            !isNativeSlashCommand &&
+            !omitInstructions &&
             (compactionMarker !== undefined ||
               delivered?.runtimeInstructions?.landed !== true ||
               delivered.runtimeInstructions.digest !== runtimeInstructionsDigest);
