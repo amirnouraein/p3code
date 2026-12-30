@@ -4855,6 +4855,50 @@ it.effect.each<{
   },
 );
 
+it.effect("lets an agent-started thread suggest prompts once a person takes over", () => {
+  const allowed: Array<boolean | undefined> = [];
+  const layer = makeTestLayer(undefined, {
+    ...liveSessionAdapter,
+    openSession: (input) => {
+      allowed.push(input.initialTurnAllowsPromptSuggestions);
+      return liveSessionAdapter.openSession(input);
+    },
+  });
+  return Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const threadId = ThreadId.make("thread:agent-started");
+    const createdBy = "agent";
+    const creationSource = "mcp";
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create-agent-started"),
+      threadId,
+      projectId: ProjectId.make("project:agent-started"),
+      title: "Agent started",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy,
+      creationSource,
+    });
+    yield* orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make("send-agent-started"),
+      threadId,
+      messageId: MessageId.make("message:agent-started"),
+      text: "Plan the fix.",
+      attachments: [],
+      dispatchMode: { type: "start_immediately" },
+      createdBy,
+      creationSource,
+    });
+    yield* (yield* EffectWorker.OrchestrationEffectWorkerV2).drain();
+    assert.deepEqual(allowed, [true]);
+  }).pipe(Effect.provide(layer));
+});
+
 it.effect("starts an agent pull request watch without reading runs Stop cannot have reached", () =>
   Effect.gen(function* () {
     const orchestrator = yield* Orchestrator.OrchestratorV2;

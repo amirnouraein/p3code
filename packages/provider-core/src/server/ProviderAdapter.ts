@@ -654,7 +654,7 @@ export interface ProviderAdapterOpenSessionInput {
   readonly providerSessionId: ProviderSessionId;
   readonly modelSelection: ModelSelection;
   readonly runtimePolicy: ProviderAdapterRuntimePolicy;
-  /** Providers that negotiate suggestions at initialization need the opening turn's eligibility. */
+  /** For providers that negotiate suggestions once, at initialization: false in delegated threads. */
   readonly initialTurnAllowsPromptSuggestions?: boolean;
   /** Labs flag, read live: emit `prompt_suggestion.updated` after completed turns, where the provider can. */
   readonly promptSuggestions?: Effect.Effect<boolean>;
